@@ -11,7 +11,9 @@ import 'package:newapp/services/local_news_store.dart';
 import 'package:newapp/services/news_api.dart';
 import 'package:newapp/services/news_repository.dart';
 import 'package:newapp/theme/app_theme.dart';
+import 'package:newapp/widgets/article_image.dart';
 import 'package:newapp/widgets/news_list_tile.dart';
+import 'package:newapp/widgets/source_badge.dart';
 import 'package:newapp/widgets/top_story_card.dart';
 
 class HomePage extends StatefulWidget {
@@ -839,9 +841,167 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  ({List<Article> left, List<Article> right}) _getDesktopFeedSplit(
+      List<Article> feed) {
+    if (feed.isEmpty) {
+      return (left: const <Article>[], right: const <Article>[]);
+    }
+    final int featuredCount;
+    if (feed.length >= 8) {
+      featuredCount = 6;
+    } else if (feed.length >= 6) {
+      featuredCount = 4;
+    } else if (feed.length >= 4) {
+      featuredCount = 2;
+    } else if (feed.length >= 2) {
+      featuredCount = 1;
+    } else {
+      featuredCount = 0;
+    }
+
+    return (
+      left: feed.take(featuredCount).toList(),
+      right: feed.skip(featuredCount).toList(),
+    );
+  }
+
+  Widget _buildSubFeaturedCard(Article article) {
+    final isBookmarked = _store.isBookmarked(article.articleId);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openArticle(article),
+        borderRadius: BorderRadius.circular(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: AspectRatio(
+                aspectRatio: 1.6,
+                child: ArticleImage(
+                  imageUrl: article.imageUrl,
+                  sourceSlug: article.sourceSlug,
+                  sourceName: article.sourceName,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              article.categoryLabel,
+              style: const TextStyle(
+                color: AppColors.red,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              article.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.serif(
+                15,
+                weight: FontWeight.w700,
+                color: AppColors.ink,
+                height: 1.22,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                SourceBadge(
+                  sourceSlug: article.sourceSlug,
+                  sourceName: article.sourceName,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${article.sourceName}  •  ${article.relativeTime()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                InkResponse(
+                  onTap: () => _store.toggleBookmark(article),
+                  radius: 16,
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(
+                      isBookmarked
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      size: 17,
+                      color: isBookmarked ? AppColors.red : AppColors.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubFeaturedGrid(List<Article> articles) {
+    if (articles.isEmpty) return const SizedBox.shrink();
+
+    final pairs = <List<Article>>[];
+    for (var i = 0; i < articles.length; i += 2) {
+      pairs.add(
+        articles.sublist(
+          i,
+          (i + 2 < articles.length) ? i + 2 : articles.length,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 28),
+        _buildSectionHeader(
+          title: 'Featured stories',
+          trailing: const SizedBox.shrink(),
+        ),
+        const SizedBox(height: 14),
+        for (int r = 0; r < pairs.length; r++) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildSubFeaturedCard(pairs[r][0]),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: pairs[r].length > 1
+                    ? _buildSubFeaturedCard(pairs[r][1])
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+          if (r < pairs.length - 1) const SizedBox(height: 20),
+        ],
+      ],
+    );
+  }
+
   Widget _buildDesktopColumns() {
     final top = _topStory;
     final feed = _latestFeed;
+    final split = _getDesktopFeedSplit(feed);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -871,6 +1031,7 @@ class _HomePageState extends State<HomePage> {
                   aspectRatio: 1.24,
                   onTap: () => _openArticle(top),
                 ),
+              if (split.left.isNotEmpty) _buildSubFeaturedGrid(split.left),
             ],
           ),
         ),
@@ -901,7 +1062,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 6),
-              _buildLatestNewsList(feed: feed, compact: false),
+              _buildLatestNewsList(feed: split.right, compact: false),
             ],
           ),
         ),
@@ -1183,9 +1344,46 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Expanded(
                       flex: 11,
-                      child: AspectRatio(
-                        aspectRatio: 1.24,
-                        child: box(height: 440, radius: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AspectRatio(
+                            aspectRatio: 1.24,
+                            child: box(height: 440, radius: 14),
+                          ),
+                          const SizedBox(height: 28),
+                          box(width: 140, height: 18, radius: 4),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    box(height: 120, radius: 10),
+                                    const SizedBox(height: 8),
+                                    box(width: 60, height: 10, radius: 3),
+                                    const SizedBox(height: 6),
+                                    box(height: 14, radius: 4),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 18),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    box(height: 120, radius: 10),
+                                    const SizedBox(height: 8),
+                                    box(width: 60, height: 10, radius: 3),
+                                    const SizedBox(height: 6),
+                                    box(height: 14, radius: 4),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 32),

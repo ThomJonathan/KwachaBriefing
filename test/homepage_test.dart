@@ -118,6 +118,7 @@ void main() {
 
     expect(find.text('KWACHA'), findsOneWidget);
     expect(find.text('Top story'), findsOneWidget);
+    expect(find.text('Featured stories'), findsOneWidget);
     expect(find.text('Latest news'), findsOneWidget);
     expect(find.text('Lilongwe'), findsOneWidget);
     expect(find.text('24°'), findsOneWidget);
