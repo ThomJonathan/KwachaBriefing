@@ -64,6 +64,7 @@ flutter:
 
   assets:
     - assets/fonts/OFL.txt
+    - assets/logos/
 
   fonts:
     - family: CrimsonText

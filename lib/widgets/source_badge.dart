@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:newapp/theme/app_theme.dart';
 
-/// Compact circular publisher monogram badge matching the editorial cards.
+/// Publisher logo icon / monogram badge indicating news origin.
 class SourceBadge extends StatelessWidget {
   const SourceBadge({
     super.key,
@@ -16,9 +16,69 @@ class SourceBadge extends StatelessWidget {
   final double size;
   final bool borderedOnDark;
 
+  static String? assetFor(String slug, String name) {
+    final s = slug.toLowerCase().trim();
+    final n = name.toLowerCase().trim();
+
+    if (s.contains('zodiak') || n.contains('zodiak')) {
+      return 'assets/logos/zodiak.png';
+    }
+    if (s.contains('nyasa') || n.contains('nyasa')) {
+      return 'assets/logos/nyasa_times.png';
+    }
+    if (s.contains('voice') || n.contains('voice')) {
+      return 'assets/logos/malawi_voice.png';
+    }
+    if (s.contains('malawi24') ||
+        s.contains('malawi-24') ||
+        n.contains('malawi 24') ||
+        n.contains('malawi24')) {
+      return 'assets/logos/malawi24.jpeg';
+    }
+    if (s.contains('nation') || n.contains('nation')) {
+      return 'assets/logos/nation.jpeg';
+    }
+    if (s.contains('times') || n.contains('times')) {
+      return 'assets/logos/times360.jpeg';
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final style = _styleFor(sourceSlug, sourceName);
+    final assetPath = assetFor(sourceSlug, sourceName);
+    final fallbackStyle = _styleFor(sourceSlug, sourceName);
+
+    final borderDecoration = borderedOnDark
+        ? Border.all(color: Colors.white, width: 1.2)
+        : Border.all(color: AppColors.hairline, width: 0.8);
+
+    if (assetPath != null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: borderDecoration,
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            assetPath,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+                _buildMonogram(fallbackStyle),
+          ),
+        ),
+      );
+    }
+
+    return _buildMonogram(fallbackStyle);
+  }
+
+  Widget _buildMonogram(({Color color, String initials}) style) {
     return Container(
       width: size,
       height: size,
