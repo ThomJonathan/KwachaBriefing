@@ -1,0 +1,5 @@
+<resources>
+    <!-- Matches AppColors.red so the native launch window blends into the
+         red Flutter splash with no flash of another colour. -->
+    <color name="splash_red">#A82B25</color>
+</resources>
