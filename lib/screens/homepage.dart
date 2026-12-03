@@ -841,28 +841,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  ({List<Article> left, List<Article> right}) _getDesktopFeedSplit(
+  ({List<Article> left, List<Article> right}) _getBalancedFeedSplit(
       List<Article> feed) {
-    if (feed.isEmpty) {
-      return (left: const <Article>[], right: const <Article>[]);
+    final left = <Article>[];
+    final right = <Article>[];
+    for (int i = 0; i < feed.length; i++) {
+      if (i % 2 == 0) {
+        left.add(feed[i]);
+      } else {
+        right.add(feed[i]);
+      }
     }
-    final int featuredCount;
-    if (feed.length >= 8) {
-      featuredCount = 6;
-    } else if (feed.length >= 6) {
-      featuredCount = 4;
-    } else if (feed.length >= 4) {
-      featuredCount = 2;
-    } else if (feed.length >= 2) {
-      featuredCount = 1;
-    } else {
-      featuredCount = 0;
-    }
-
-    return (
-      left: feed.take(featuredCount).toList(),
-      right: feed.skip(featuredCount).toList(),
-    );
+    return (left: left, right: right);
   }
 
   Widget _buildSubFeaturedCard(Article article) {
@@ -1001,71 +991,116 @@ class _HomePageState extends State<HomePage> {
   Widget _buildDesktopColumns() {
     final top = _topStory;
     final feed = _latestFeed;
-    final split = _getDesktopFeedSplit(feed);
+    final split = _getBalancedFeedSplit(feed);
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          flex: 11,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionHeader(
-                title: 'Top story',
-                trailing: Text(
-                  _quietRefreshing
-                      ? 'Refreshing…'
-                      : (top != null ? 'Updated ${top.relativeTime()}' : ''),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (top != null)
-                TopStoryCard(
-                  article: top,
-                  aspectRatio: 1.24,
-                  onTap: () => _openArticle(top),
-                ),
-              if (split.left.isNotEmpty) _buildSubFeaturedGrid(split.left),
-            ],
-          ),
-        ),
-        const SizedBox(width: 32),
-        Expanded(
-          flex: 9,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCategoryPills(),
-              const SizedBox(height: 18),
-              _buildSectionHeader(
-                title: 'Latest news',
-                trailing: InkWell(
-                  onTap: () => setState(() => _navIndex = 1),
-                  borderRadius: BorderRadius.circular(4),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Text(
-                      'View all',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.red,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 11,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionHeader(
+                    title: 'Top story',
+                    trailing: Text(
+                      _quietRefreshing
+                          ? 'Refreshing…'
+                          : (top != null ? 'Updated ${top.relativeTime()}' : ''),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  if (top != null)
+                    TopStoryCard(
+                      article: top,
+                      aspectRatio: 1.24,
+                      onTap: () => _openArticle(top),
+                    ),
+                  if (split.left.isNotEmpty) _buildSubFeaturedGrid(split.left),
+                ],
+              ),
+            ),
+            const SizedBox(width: 32),
+            Expanded(
+              flex: 9,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildCategoryPills(),
+                  const SizedBox(height: 18),
+                  _buildSectionHeader(
+                    title: 'Latest news',
+                    trailing: InkWell(
+                      onTap: () => setState(() => _navIndex = 1),
+                      borderRadius: BorderRadius.circular(4),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        child: Text(
+                          'View all',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.red,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildLatestNewsList(
+                    feed: split.right,
+                    compact: false,
+                    showLoadMore: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (_loadingMore || _hasMore) ...[
+          const SizedBox(height: 24),
+          if (_loadingMore)
+            const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.red,
                 ),
               ),
-              const SizedBox(height: 6),
-              _buildLatestNewsList(feed: split.right, compact: false),
-            ],
-          ),
-        ),
+            )
+          else if (_hasMore)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.hairline),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: _loadMore,
+                child: const Text(
+                  'Load more stories',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -1192,6 +1227,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildLatestNewsList({
     required List<Article> feed,
     required bool compact,
+    bool showLoadMore = true,
   }) {
     if (_categoryLoading) {
       return const Padding(
@@ -1239,43 +1275,45 @@ class _HomePageState extends State<HomePage> {
           if (i < feed.length - 1)
             const Divider(height: 1, thickness: 1, color: AppColors.hairline),
         ],
-        if (_loadingMore)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: AppColors.red,
+        if (showLoadMore) ...[
+          if (_loadingMore)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: AppColors.red,
+                  ),
+                ),
+              ),
+            )
+          else if (_hasMore) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.hairline),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: _loadMore,
+                child: const Text(
+                  'Load more stories',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          )
-        else if (_hasMore) ...[
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.hairline),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              onPressed: _loadMore,
-              child: const Text(
-                'Load more stories',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
+          ],
         ],
       ],
     );

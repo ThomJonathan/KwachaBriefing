@@ -56,9 +56,8 @@ class BookmarksTab extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: AppColors.paper,
+                        color: const Color(0xFFF3EFE7),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.hairline),
                       ),
                       child: const Text(
                         'Tap the bookmark icon on any story in Home, Categories, or Search to save it for later.',

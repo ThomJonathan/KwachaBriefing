@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Local persistence for cached home stories, bookmarks, recent searches, and
 /// followed publishers (until cloud sync is added).
 class LocalNewsStore extends ChangeNotifier {
-  LocalNewsStore({SharedPreferences? prefs}) : _prefs = prefs;
+  LocalNewsStore([this._prefs]);
 
   static const String _kHomeCacheKey = 'kb_home_cache_v1';
   static const String _kBookmarksKey = 'kb_bookmarks_v1';

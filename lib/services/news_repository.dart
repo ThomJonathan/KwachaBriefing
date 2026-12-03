@@ -29,9 +29,9 @@ class ArticlePage {
 
 /// Coordinates keyset/cursor pagination and bounded list merging.
 class NewsRepository {
-  NewsRepository({required NewsApiService api}) : _api = api;
+  NewsRepository({required this.api});
 
-  final NewsApiService _api;
+  final NewsApiService api;
 
   Future<ArticlePage> fetchPage({
     String? category,
@@ -42,7 +42,7 @@ class NewsRepository {
     int? beforeId,
     int limit = NewsFeedBudget.initialBatchSize,
   }) async {
-    final rows = await _api.fetchArticles(
+    final rows = await api.fetchArticles(
       category: category,
       query: query,
       sourceIds: sourceIds,
