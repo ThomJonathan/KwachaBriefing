@@ -1,10 +1,79 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:newapp/services/local_news_store.dart';
 import 'package:newapp/theme/app_theme.dart';
 import 'package:newapp/widgets/source_badge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Draws the four-colour Google "G" without needing an image asset.
+class GoogleLogo extends StatelessWidget {
+  const GoogleLogo({super.key, this.size = 20});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _GoogleLogoPainter()),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  static const _blue = Color(0xFF4285F4);
+  static const _red = Color(0xFFEA4335);
+  static const _yellow = Color(0xFFFBBC05);
+  static const _green = Color(0xFF34A853);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerRadius = s / 2;
+    final stroke = s * 0.22;
+    final arcRect = Rect.fromCircle(
+      center: center,
+      radius: outerRadius - stroke / 2,
+    );
+
+    double rad(double deg) => deg * math.pi / 180;
+
+    Paint ringPaint(Color color) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt
+      ..isAntiAlias = true;
+
+    // Angles are in degrees, clockwise from 3 o'clock.
+    canvas.drawArc(arcRect, rad(200), rad(115), false, ringPaint(_red));
+    canvas.drawArc(arcRect, rad(135), rad(65), false, ringPaint(_yellow));
+    canvas.drawArc(arcRect, rad(45), rad(90), false, ringPaint(_green));
+    canvas.drawArc(arcRect, rad(0), rad(45), false, ringPaint(_blue));
+
+    // Horizontal bar of the "G".
+    final barPaint = Paint()
+      ..color = _blue
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    canvas.drawRect(
+      Rect.fromLTRB(
+        center.dx,
+        center.dy - stroke / 2,
+        center.dx + outerRadius,
+        center.dy + stroke / 2,
+      ),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 /// Local preferences tab for followed publishers, user authentication via Neon/Supabase Auth, and cached storage management.
 class ProfileTab extends StatefulWidget {
@@ -155,6 +224,30 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
+  Widget _buildGoogleSignInButton() {
+    return OutlinedButton.icon(
+      onPressed: _signInWithGoogle,
+      icon: const GoogleLogo(size: 18),
+      label: const Text(
+        'Sign in with Google',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink,
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.hairline),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final horizontalPadding = widget.isDesktop ? 32.0 : 16.0;
@@ -198,160 +291,142 @@ class _ProfileTabState extends State<ProfileTab> {
                     padding: const EdgeInsets.all(16),
                     child: _isLoading
                         ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: CircularProgressIndicator(
-                                color: AppColors.red,
-                              ),
-                            ),
-                          )
+                      child: Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: CircularProgressIndicator(
+                          color: AppColors.red,
+                        ),
+                      ),
+                    )
                         : _currentUser == null
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Sign in with Google',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Sign in to sync your profile, bookmarks and personalised briefings.',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildGoogleSignInButton(),
+                      ],
+                    )
+                        : Column(
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 28,
+                              backgroundColor: AppColors.redSoft,
+                              backgroundImage: (_userProfile?[
+                              'avatar_url'] ??
+                                  _currentUser?.userMetadata?[
+                                  'avatar_url'] ??
+                                  _currentUser?.userMetadata?[
+                                  'picture']) !=
+                                  null
+                                  ? CachedNetworkImageProvider(
+                                _userProfile?[
+                                'avatar_url'] ??
+                                    _currentUser?.userMetadata?[
+                                    'avatar_url'] ??
+                                    _currentUser?.userMetadata?[
+                                    'picture'],
+                              )
+                                  : null,
+                              child: (_userProfile?[
+                              'avatar_url'] ??
+                                  _currentUser?.userMetadata?[
+                                  'avatar_url'] ??
+                                  _currentUser?.userMetadata?[
+                                  'picture']) ==
+                                  null
+                                  ? Text(
+                                (_userProfile?[
+                                'display_name'] ??
+                                    _currentUser?.email ??
+                                    'U')[0]
+                                    .toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.red,
+                                ),
+                              )
+                                  : null,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Sign in with Google',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  Text(
+                                    _userProfile?['display_name'] ??
+                                        _currentUser?.userMetadata?[
+                                        'full_name'] ??
+                                        _currentUser?.userMetadata?[
+                                        'name'] ??
+                                        _currentUser?.email
+                                            ?.split('@')
+                                            .first ??
+                                        'Authenticated User',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 16,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    'Sign in using Neon Auth (Supabase) to sync your profile, bookmarks, and personalized briefings.',
-                                    style: TextStyle(
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _currentUser?.email ?? '',
+                                    style: const TextStyle(
                                       fontSize: 13.5,
                                       color: AppColors.muted,
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton.icon(
-                                      onPressed: _signInWithGoogle,
-                                      icon: const Icon(Icons.login, size: 18),
-                                      label: const Text('Sign in with Google'),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.red,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 28,
-                                        backgroundColor: AppColors.redSoft,
-                                        backgroundImage: (_userProfile?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'picture']) !=
-                                                null
-                                            ? CachedNetworkImageProvider(
-                                                _userProfile?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'picture'],
-                                              )
-                                            : null,
-                                        child: (_userProfile?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'avatar_url'] ??
-                                                    _currentUser?.userMetadata?[
-                                                        'picture']) ==
-                                                null
-                                            ? Text(
-                                                (_userProfile?[
-                                                            'display_name'] ??
-                                                        _currentUser?.email ??
-                                                        'U')[0]
-                                                    .toUpperCase(),
-                                                style: const TextStyle(
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.red,
-                                                ),
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              _userProfile?['display_name'] ??
-                                                  _currentUser?.userMetadata?[
-                                                      'full_name'] ??
-                                                  _currentUser?.userMetadata?[
-                                                      'name'] ??
-                                                  _currentUser?.email
-                                                      ?.split('@')
-                                                      .first ??
-                                                  'Authenticated User',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              _currentUser?.email ?? '',
-                                              style: const TextStyle(
-                                                fontSize: 13.5,
-                                                color: AppColors.muted,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  const Divider(height: 1, color: AppColors.hairline),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        'Account Status: Active',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.muted,
-                                        ),
-                                      ),
-                                      TextButton.icon(
-                                        onPressed: _signOut,
-                                        icon: const Icon(Icons.logout,
-                                            size: 16, color: AppColors.red),
-                                        label: const Text(
-                                          'Sign Out',
-                                          style: TextStyle(
-                                              color: AppColors.red),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ],
                               ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        const Divider(height: 1, color: AppColors.hairline),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Account Status: Active',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _signOut,
+                              icon: const Icon(Icons.logout,
+                                  size: 16, color: AppColors.red),
+                              label: const Text(
+                                'Sign Out',
+                                style: TextStyle(
+                                    color: AppColors.red),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 24),
 
